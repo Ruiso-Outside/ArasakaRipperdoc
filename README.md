@@ -1,5 +1,7 @@
 # Manutenção
 
+> **Descontinuado.** Só serve no Linux e não recebe mais versões. Continua funcionando para quem já tem.
+
 Manutenção do Linux para **Zorin OS e Ubuntu**: driver de vídeo, atualizações,
 limpeza e o que abre sozinho na sessão, numa tela só.
 
