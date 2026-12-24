@@ -1,1 +1,1 @@
-"""ARASAKA RIPPERDOC: manutenção do Linux (drivers, atualizações, limpeza e inicialização) com tema Arasaka."""
+"""Manutenção: manutenção do Linux (drivers, atualizações, limpeza e inicialização)."""

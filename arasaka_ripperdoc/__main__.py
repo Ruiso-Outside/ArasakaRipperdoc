@@ -1,4 +1,4 @@
-"""ARASAKA RIPPERDOC // ponto de entrada:  arasaka-ripperdoc"""
+"""Manutenção: ponto de entrada:  arasaka-ripperdoc"""
 import sys
 
 from .app import main

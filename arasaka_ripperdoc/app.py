@@ -1,5 +1,5 @@
 """
-ARASAKA RIPPERDOC // interface (PySide6 / Qt 6).
+Manutenção: interface (PySide6 / Qt 6).
 """
 from __future__ import annotations
 
@@ -8,20 +8,20 @@ import threading
 import time
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QIcon
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QFrame, QHBoxLayout, QLabel,
                                QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
 from . import core, fx
 from .core import APP_NAME, VERSION
-from .kit import LINE, CutFrame, Indicator, Page, SidebarBrand, button, label, load_fonts, spaced, stylesheet
+from .kit import (ERR, LINE, WARN, Indicator, Page, Panel, SidebarBrand, button, fade, label, load_fonts, qss,
+                  stylesheet, toast_style)
 
-EXTRA_QSS = """
-QPlainTextEdit { background: #050506; border: 1px solid #2a2a31; color: #ececf0; padding: 6px; }
-QPlainTextEdit#script { background: #030304; color: #c9c9cf; font-family: monospace; }
-"""
-STATE_COLOR = {"ok": LINE, "aviso": QColor(150, 110, 20), "erro": QColor(120, 10, 18)}
-STATE_TXT = {"ok": "NOMINAL", "aviso": "ATENCAO", "erro": "CRITICO"}
+EXTRA_QSS = qss("""
+QPlainTextEdit#script { background: #07070f; color: #a9aabd; font-family: monospace; }
+""")
+STATE_COLOR = {"ok": LINE, "aviso": fade(WARN, .5), "erro": fade(ERR, .6)}
+STATE_TXT = {"ok": "Tudo bem", "aviso": "Atenção", "erro": "Crítico"}
 
 
 class Task(QObject):
@@ -46,18 +46,18 @@ class Task(QObject):
             pass                        # a janela ja foi fechada
 
 
-def card(title: str, state: str, text: str, actions: list[QPushButton] = ()) -> CutFrame:
-    c = CutFrame(cut=12)
+def card(title: str, state: str, text: str, actions: list[QPushButton] = ()) -> Panel:
+    c = Panel(radius=8)
     c.set_border(STATE_COLOR.get(state, LINE))
     lay = QVBoxLayout(c)
     lay.setContentsMargins(18, 14, 18, 14)
     top = QHBoxLayout()
     top.addWidget(Indicator(state == "ok"))
-    top.addWidget(label(title, px=2, bold=True))
+    top.addWidget(label(title, bold=True))
     top.addStretch()
-    top.addWidget(label(STATE_TXT.get(state, ""), "muted" if state == "ok" else "red", px=2, size=12))
+    top.addWidget(label(STATE_TXT.get(state, ""), "muted" if state == "ok" else "error", size=14))
     lay.addLayout(top)
-    lay.addWidget(label(text, "muted", px=0.5, wrap=True))
+    lay.addWidget(label(text, "muted", wrap=True))
     if actions:
         row = QHBoxLayout()
         row.addStretch()
@@ -76,9 +76,9 @@ class ScriptDialog(QDialog):
         self.setMinimumWidth(640)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(24, 18, 24, 18)
-        lay.addWidget(label(title.upper(), px=2, bold=True))
+        lay.addWidget(label(title, bold=True))
         if warn:
-            w = label(warn, "red", wrap=True)
+            w = label(warn, "error", wrap=True)
             lay.addWidget(w)
         lay.addWidget(label("Isto vai rodar num terminal, onde você vê tudo e digita a senha se for preciso:", "muted", wrap=True))
         ed = QPlainTextEdit(script)
@@ -88,16 +88,16 @@ class ScriptDialog(QDialog):
         lay.addWidget(ed)
         row = QHBoxLayout()
         row.addStretch()
-        row.addWidget(button("CANCELAR", None, self.reject))
-        row.addWidget(button("RODAR NO TERMINAL", "danger" if "Atenção" in warn else "primary", self.accept))
+        row.addWidget(button("Cancelar", None, self.reject))
+        row.addWidget(button("Rodar no terminal", "danger" if "Atenção" in warn else "primary", self.accept))
         lay.addLayout(row)
 
 
 class BasePage(Page):
     """Pagina que carrega os dados numa thread e redesenha os cartoes."""
 
-    def __init__(self, win, title, subtitle, code):
-        super().__init__(win, title, subtitle, code)
+    def __init__(self, win, title, subtitle):
+        super().__init__(win, title, subtitle)
         self.body = QVBoxLayout()
         self.body.setSpacing(12)
         self.lay.addLayout(self.body)
@@ -130,7 +130,7 @@ class BasePage(Page):
                 self.render(self.data)
             return
         self.clear()
-        self.body.addWidget(label("■  LENDO O SISTEMA...", "muted", 2, 12, True))
+        self.body.addWidget(label("Lendo o sistema...", "muted", 14, True))
         self.task = Task(self.load)
         self.task.done.connect(self._loaded)
         self.task.start()
@@ -139,7 +139,7 @@ class BasePage(Page):
         self.task = None
         self.clear()
         if isinstance(data, Exception):
-            self.body.addWidget(card("ERRO", "erro", str(data)))
+            self.body.addWidget(card("Erro", "erro", str(data)))
             return
         self.data, self.loaded_at = data, time.time()
         self.render(data)
@@ -148,7 +148,7 @@ class BasePage(Page):
 # ================================================================ paginas
 class DiagPage(BasePage):
     def __init__(self, win):
-        super().__init__(win, "DIAGNOSTICO", "O estado geral do sistema, num lugar só", "RIPPERDOC://SCAN")
+        super().__init__(win, "Diagnóstico", "O estado geral do sistema, num lugar só")
 
     def load(self):
         gpus = core.parse_lspci(core.sh(["lspci", "-nnk"]))
@@ -158,37 +158,37 @@ class DiagPage(BasePage):
 
     def render(self, d):
         self.win.cache.update(d)
-        self.body.addWidget(card("SISTEMA", "ok", f"{core.os_name()} · kernel {core.running_kernel()}"))
+        self.body.addWidget(card("Sistema", "ok", f"{core.os_name()} · kernel {core.running_kernel()}"))
         nv = d["nv"]
         if nv:
             st, txt = core.nvidia_advice(nv)
             gname = next((g.name for g in d["gpus"] if g.vendor == "nvidia"), "NVIDIA")
-            self.body.addWidget(card("VIDEO", st, f"{gname} · driver {nv.version or 'nouveau'}\n{txt}", [button("VER DRIVERS", None, lambda: self.win.go("drivers"))]))
+            self.body.addWidget(card("Vídeo", st, f"{gname} · driver {nv.version or 'nouveau'}\n{txt}", [button("Ver drivers", None, lambda: self.win.go("drivers"))]))
         else:
             names = ", ".join(f"{g.name} ({g.driver or 'sem driver'})" for g in d["gpus"]) or "nenhuma placa encontrada"
-            self.body.addWidget(card("VIDEO", "ok", f"{names}\nAMD e Intel usam os drivers abertos que já vêm no kernel."))
+            self.body.addWidget(card("Vídeo", "ok", f"{names}\nAMD e Intel usam os drivers abertos que já vêm no kernel."))
         u = d["upd"]
         n = len(u.apt) + len(u.flatpak) + len(u.snap) + len(u.firmware)
         stale = u.apt_age_h is not None and u.apt_age_h > 24 * 7
-        self.body.addWidget(card("ATUALIZACOES", "aviso" if n or stale else "ok",
+        self.body.addWidget(card("Atualizações", "aviso" if n or stale else "ok",
                                  (f"{n} atualização(ões) disponível(is)" if n else "Tudo em dia")
                                  + (" · a lista do apt não é atualizada há mais de uma semana" if stale else ""),
-                                 [button("VER ATUALIZACOES", None, lambda: self.win.go("updates"))]))
+                                 [button("Ver atualizações", None, lambda: self.win.go("updates"))]))
         total = sum(c.size for c in d["clean"])
-        self.body.addWidget(card("ESPACO", "aviso" if total > 2 * 1024 ** 3 else "ok",
+        self.body.addWidget(card("Espaço", "aviso" if total > 2 * 1024 ** 3 else "ok",
                                  f"Dá para liberar cerca de {core.human(total)}" if total else "Nada importante para limpar",
-                                 [button("VER LIMPEZA", None, lambda: self.win.go("clean"))]))
-        self.body.addWidget(card("INICIALIZACAO", "ok", f"{len(d['start'])} programa(s) abrem com a sessão",
-                                 [button("VER INICIALIZACAO", None, lambda: self.win.go("startup"))]))
+                                 [button("Ver limpeza", None, lambda: self.win.go("clean"))]))
+        self.body.addWidget(card("Inicialização", "ok", f"{len(d['start'])} programa(s) abrem com a sessão",
+                                 [button("Ver inicialização", None, lambda: self.win.go("startup"))]))
         row = QHBoxLayout()
         row.addStretch()
-        row.addWidget(button("ESCANEAR DE NOVO", None, lambda: self.refresh(True)))
+        row.addWidget(button("Escanear de novo", None, lambda: self.refresh(True)))
         self.body.addLayout(row)
 
 
 class DriversPage(BasePage):
     def __init__(self, win):
-        super().__init__(win, "DRIVERS", "Placas de vídeo, o driver em uso e como ele foi instalado", "RIPPERDOC://CHROME")
+        super().__init__(win, "Drivers", "Placas de vídeo, o driver em uso e como ele foi instalado")
 
     def load(self):
         gpus = core.parse_lspci(core.sh(["lspci", "-nnk"]))
@@ -196,7 +196,7 @@ class DriversPage(BasePage):
 
     def render(self, d):
         for g in d["gpus"]:
-            vend = {"nvidia": "NVIDIA", "amd": "AMD", "intel": "INTEL"}.get(g.vendor, "VIDEO")
+            vend = {"nvidia": "NVIDIA", "amd": "AMD", "intel": "Intel"}.get(g.vendor, "Vídeo")
             if g.vendor != "nvidia":
                 self.body.addWidget(card(f"{vend} · {g.slot}", "ok", f"{g.name}\nDriver: {g.driver or 'nenhum em uso (placa desativada ou sem monitor)'} · "
                                          "driver aberto do kernel, atualiza junto com o sistema."))
@@ -214,13 +214,13 @@ class DriversPage(BasePage):
                 + f"\n\n{txt}")
         acts = []
         for key, (title, script, warn) in core.nvidia_scripts(nv).items():
-            acts.append(button(title.upper(), "primary" if key == "dkms" else None, lambda t=title, s=script, w=warn: self.win.run_script(t, s, w, self)))
+            acts.append(button(title, "primary" if key == "dkms" else None, lambda t=title, s=script, w=warn: self.win.run_script(t, s, w, self)))
         self.body.addWidget(card(f"NVIDIA · {nv.version or '—'}", st, info, acts))
 
 
 class UpdatesPage(BasePage):
     def __init__(self, win):
-        super().__init__(win, "ATUALIZACOES", "Pacotes do sistema, Flatpak, Snap e firmware", "RIPPERDOC://PATCH")
+        super().__init__(win, "Atualizações", "Pacotes do sistema, Flatpak, Snap e firmware")
 
     def load(self):
         return core.updates()
@@ -229,16 +229,16 @@ class UpdatesPage(BasePage):
         def lst(xs):
             return ", ".join(xs[:12]) + (f" e mais {len(xs) - 12}" if len(xs) > 12 else "")
         age = f" · lista do apt de {u.apt_age_h:.0f} h atrás" if u.apt_age_h is not None else ""
-        self.body.addWidget(card("SISTEMA (APT)", "aviso" if u.apt else "ok", (f"{len(u.apt)} pacote(s): {lst(u.apt)}" if u.apt else "Em dia") + age))
+        self.body.addWidget(card("Sistema (apt)", "aviso" if u.apt else "ok", (f"{len(u.apt)} pacote(s): {lst(u.apt)}" if u.apt else "Em dia") + age))
         if core.shutil.which("flatpak"):
-            self.body.addWidget(card("FLATPAK", "aviso" if u.flatpak else "ok", f"{len(u.flatpak)}: {lst(u.flatpak)}" if u.flatpak else "Em dia"))
+            self.body.addWidget(card("Flatpak", "aviso" if u.flatpak else "ok", f"{len(u.flatpak)}: {lst(u.flatpak)}" if u.flatpak else "Em dia"))
         if core.shutil.which("snap"):
-            self.body.addWidget(card("SNAP", "aviso" if u.snap else "ok", f"{len(u.snap)}: {lst(u.snap)}" if u.snap else "Em dia"))
+            self.body.addWidget(card("Snap", "aviso" if u.snap else "ok", f"{len(u.snap)}: {lst(u.snap)}" if u.snap else "Em dia"))
         if core.shutil.which("fwupdmgr"):
-            self.body.addWidget(card("FIRMWARE", "aviso" if u.firmware else "ok", f"Novo firmware para: {lst(u.firmware)}" if u.firmware else "Em dia (BIOS, SSD, periféricos compatíveis)"))
+            self.body.addWidget(card("Firmware", "aviso" if u.firmware else "ok", f"Novo firmware para: {lst(u.firmware)}" if u.firmware else "Em dia (BIOS, SSD, periféricos compatíveis)"))
         row = QHBoxLayout()
-        row.addWidget(button("ATUALIZAR TUDO", "primary", lambda: self.win.run_script("Atualizar tudo", core.update_script(u), "", self)))
-        row.addWidget(button("VERIFICAR DE NOVO", None, lambda: self.refresh(True)))
+        row.addWidget(button("Atualizar tudo", "primary", lambda: self.win.run_script("Atualizar tudo", core.update_script(u), "", self)))
+        row.addWidget(button("Verificar de novo", None, lambda: self.refresh(True)))
         row.addStretch()
         self.body.addLayout(row)
         self.body.addWidget(label("A lista do apt é renovada ao atualizar (precisa da senha). Antes disso, mostra o que o sistema já sabe.", "dim", wrap=True))
@@ -246,7 +246,7 @@ class UpdatesPage(BasePage):
 
 class CleanPage(BasePage):
     def __init__(self, win):
-        super().__init__(win, "LIMPEZA", "Espaço que dá para liberar com segurança", "RIPPERDOC://PURGE")
+        super().__init__(win, "Limpeza", "Espaço que dá para liberar com segurança")
         self.checks: dict[str, QCheckBox] = {}
 
     def load(self):
@@ -255,10 +255,10 @@ class CleanPage(BasePage):
     def render(self, items):
         self.checks = {}
         if not items:
-            self.body.addWidget(card("LIMPO", "ok", "Nada importante para limpar."))
+            self.body.addWidget(card("Limpo", "ok", "Nada importante para limpar."))
             return
         for it in items:
-            c = CutFrame(cut=10)
+            c = Panel(radius=8)
             lay = QHBoxLayout(c)
             lay.setContentsMargins(16, 10, 16, 10)
             cb = QCheckBox()
@@ -266,14 +266,14 @@ class CleanPage(BasePage):
             self.checks[it.key] = cb
             lay.addWidget(cb)
             col = QVBoxLayout()
-            col.addWidget(label(it.title.upper(), px=2, bold=True))
+            col.addWidget(label(it.title, bold=True))
             col.addWidget(label(it.detail, "muted", wrap=True))
             lay.addLayout(col, 1)
-            lay.addWidget(label(core.human(it.size) if it.size else "—", px=1.5, bold=True))
+            lay.addWidget(label(core.human(it.size) if it.size else "—", bold=True))
             self.body.addWidget(c)
         row = QHBoxLayout()
-        row.addWidget(button("LIMPAR O QUE ESTA MARCADO", "primary", lambda: self.run(items)))
-        row.addWidget(button("VERIFICAR DE NOVO", None, lambda: self.refresh(True)))
+        row.addWidget(button("Limpar o que esta marcado", "primary", lambda: self.run(items)))
+        row.addWidget(button("Verificar de novo", None, lambda: self.refresh(True)))
         row.addStretch()
         self.body.addLayout(row)
 
@@ -288,13 +288,13 @@ class CleanPage(BasePage):
 
 class StartupPage(BasePage):
     def __init__(self, win):
-        super().__init__(win, "INICIALIZACAO", "O que abre sozinho quando você entra na sessão", "RIPPERDOC://BOOT")
+        super().__init__(win, "Inicialização", "O que abre sozinho quando você entra na sessão")
 
     def load(self):
         return {"auto": core.autostart_items(), "svc": core.user_services()}
 
     def render(self, d):
-        self.body.addWidget(label("PROGRAMAS DA SESSAO", "muted", 2, 12, True))
+        self.body.addWidget(label("Programas da sessão", "muted", 14, True))
         for it in d["auto"]:
             cb = QCheckBox(f"{it.title}   ·   {it.detail[:90]}" + ("   ·   do sistema" if it.system else ""))
             cb.setChecked(it.enabled)
@@ -302,7 +302,7 @@ class StartupPage(BasePage):
             self.body.addWidget(cb)
         if d["svc"]:
             self.body.addSpacing(8)
-            self.body.addWidget(label("SERVICOS DO SEU USUARIO", "muted", 2, 12, True))
+            self.body.addWidget(label("Serviços do seu usuário", "muted", 14, True))
             for it in d["svc"]:
                 cb = QCheckBox(f"{it.title}   ·   {it.detail[:90]}")
                 cb.setChecked(it.enabled)
@@ -345,35 +345,34 @@ class MainWindow(QMainWindow):
         sl = QVBoxLayout(side)
         sl.setContentsMargins(0, 0, 0, 14)
         sl.setSpacing(2)
-        sl.addWidget(SidebarBrand("RIPPERDOC"))
+        sl.addWidget(SidebarBrand())
         sl.addSpacing(10)
         self.nav = QButtonGroup(self)
         self.stack = QStackedWidget()
         self.pages = {"diag": DiagPage(self), "drivers": DriversPage(self), "updates": UpdatesPage(self),
                       "clean": CleanPage(self), "startup": StartupPage(self)}
-        for i, (key, text) in enumerate([("diag", "DIAGNOSTICO"), ("drivers", "DRIVERS"), ("updates", "ATUALIZACOES"),
-                                         ("clean", "LIMPEZA"), ("startup", "INICIALIZACAO")]):
-            b = QPushButton(f"{i + 1:02d}   {text}")
+        for i, (key, text) in enumerate([("diag", "Diagnóstico"), ("drivers", "Drivers"), ("updates", "Atualizações"),
+                                         ("clean", "Limpeza"), ("startup", "Inicialização")]):
+            b = QPushButton(text)
             b.setObjectName("nav")
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
-            spaced(b, 2.5)
             b.clicked.connect(lambda _=False, k=key: self.go(k))
             self.nav.addButton(b, i)
             sl.addWidget(b)
             self.stack.addWidget(self.pages[key])
         sl.addStretch()
-        k = label(f"KERNEL {core.running_kernel()}", "dim", 1.5, 11, True)
+        k = label(f"Kernel {core.running_kernel()}", "dim", 14, True)
         k.setContentsMargins(20, 0, 0, 0)
         sl.addWidget(k)
-        ver = label(f"RIPPERDOC v{VERSION}", "dim", 2, 11)
+        ver = label(f"Versão {VERSION}", "dim", 14)
         ver.setContentsMargins(20, 0, 0, 0)
         sl.addWidget(ver)
         h.addWidget(side)
         h.addWidget(self.stack, 1)
         self.setCentralWidget(root)
         self.toast_lbl = QLabel(self)
-        self.toast_lbl.setStyleSheet("background:#000; border:1px solid #e3121f; padding:10px 18px; color:#ececf0;")
+        self.toast_lbl.setStyleSheet(toast_style())
         self.toast_lbl.hide()
         self.status_file = core.HOME / ".cache" / core.APP_ID / "ultimo"
         self.watch = QTimer(self)
@@ -411,7 +410,6 @@ class MainWindow(QMainWindow):
 
     def toast(self, text: str):
         self.toast_lbl.setText(text)
-        spaced(self.toast_lbl, 1)
         self.toast_lbl.adjustSize()
         self.toast_lbl.move(self.width() - self.toast_lbl.width() - 24, 20)
         self.toast_lbl.raise_()
