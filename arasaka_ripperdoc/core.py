@@ -1,5 +1,5 @@
 """
-ARASAKA RIPPERDOC // nucleo: diagnostico do Linux (drivers, kernels, atualizacoes, limpeza, inicializacao).
+Oficina: nucleo: diagnostico do Linux (drivers, kernels, atualizacoes, limpeza, inicializacao).
 
 So le o sistema. Tudo que muda algo vira um script mostrado antes e rodado num terminal (para a pessoa ver
 e digitar a senha do sudo). Os "parse_*" recebem o texto dos comandos, para dar para testar sem o sistema.
@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 APP_ID = "arasaka-ripperdoc"
-APP_NAME = "ARASAKA RIPPERDOC"
+APP_NAME = "Oficina"
 VERSION = "1.0.0"
 
 HOME = Path.home()
@@ -449,7 +449,7 @@ def open_terminal(script: str, title: str, status_file: Path) -> str | None:
     wrapper.write_text("\n".join([
         "#!/usr/bin/env bash",
         f"printf '\\033]0;%s\\007' {q(title)}",
-        'printf "\\033[38;2;227;18;31m■ ARASAKA RIPPERDOC\\033[0m  %s\\n\\n" ' + q(title),
+        'printf "\\033[38;2;230;176;138m■ Oficina\\033[0m  %s\\n\\n" ' + q(title),
         "bash <<'RIPPERDOC_SCRIPT'",
         script,
         "RIPPERDOC_SCRIPT",
