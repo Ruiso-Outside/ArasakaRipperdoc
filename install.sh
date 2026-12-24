@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-#   Oficina: instalador (Zorin OS / Ubuntu / Debian)
+#   Manutenção: instalador (Zorin OS / Ubuntu / Debian)
 #   Manutencao do Linux: drivers, atualizacoes, limpeza e inicializacao
 #
 #   Uso:  ./install.sh [-y]        (NAO rode com sudo)
@@ -22,7 +22,7 @@ for a in "$@"; do
   esac
 done
 
-R=$'\e[38;2;230;176;138m'; RH=$'\e[38;2;255;143;122m'; W=$'\e[38;2;251;241;223m'; G=$'\e[38;2;150;177;177m'; B=$'\e[1m'; N=$'\e[0m'
+R=$'\e[38;2;163;166;255m'; RH=$'\e[38;2;255;122;122m'; W=$'\e[38;2;241;241;246m'; G=$'\e[38;2;129;130;152m'; B=$'\e[1m'; N=$'\e[0m'
 STEP=0
 step() { STEP=$((STEP + 1)); printf '\n%s%s[%02d]%s %s%s%s\n' "$R" "$B" "$STEP" "$N" "$W$B" "$*" "$N"; }
 ok()   { printf '     %s■%s %s\n' "$R" "$N" "$*"; }
@@ -30,7 +30,7 @@ info() { printf '     %s›%s %s\n' "$R" "$N" "$*"; }
 warn() { printf '     %s!! %s%s\n' "$RH" "$*" "$N"; }
 die()  { printf '\n%s!! %s%s\n' "$RH" "$*" "$N"; exit 1; }
 
-printf '\n%s%s   Oficina%s\n' "$R" "$B" "$N"
+printf '\n%s%s   Manutenção%s\n' "$R" "$B" "$N"
 printf '   %sManutencao do Linux%s\n' "$G" "$N"
 
 [ "$EUID" -eq 0 ] && die "Rode como seu usuario normal (sem sudo): ./install.sh"
@@ -70,7 +70,7 @@ cp -r "$DIR/arasaka_ripperdoc" "$DATA/app/"
 find "$DATA/app" -name '__pycache__' -prune -exec rm -rf {} +
 cat > "$BIN/$APP_ID" <<EOS
 #!/bin/sh
-# Oficina launcher
+# Manutenção launcher
 export PYTHONPATH="$DATA/app\${PYTHONPATH:+:\$PYTHONPATH}"
 exec "$DATA/venv/bin/python" -m arasaka_ripperdoc "\$@"
 EOS
@@ -89,7 +89,7 @@ done
 cat > "$APPS/$APP_ID.desktop" <<EOS
 [Desktop Entry]
 Type=Application
-Name=Oficina
+Name=Manutenção
 GenericName=Manutencao do sistema
 Comment=Drivers, atualizacoes, limpeza e inicializacao do Linux
 Exec="$BIN/$APP_ID"
@@ -101,8 +101,8 @@ StartupWMClass=$APP_ID
 EOS
 update-desktop-database -q "$APPS" 2>/dev/null
 gtk-update-icon-cache -q -t "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" 2>/dev/null
-ok "atalho no menu: Oficina"
+ok "atalho no menu: Manutenção"
 
 
 printf '\n%s%s ■ Pronto%s\n' "$R" "$B" "$N"
-printf '   %sAbra "Oficina" no menu (ou rode: arasaka-ripperdoc).%s\n\n' "$W" "$N"
+printf '   %sAbra "Manutenção" no menu (ou rode: arasaka-ripperdoc).%s\n\n' "$W" "$N"

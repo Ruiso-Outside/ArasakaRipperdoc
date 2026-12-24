@@ -1,1 +1,1 @@
-"""Oficina: manutenção do Linux (drivers, atualizações, limpeza e inicialização)."""
+"""Manutenção: manutenção do Linux (drivers, atualizações, limpeza e inicialização)."""

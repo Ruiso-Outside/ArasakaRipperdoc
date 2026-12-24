@@ -1,4 +1,4 @@
-"""Leitura das saidas dos comandos (lspci, dkms, ubuntu-drivers, apt...) e as decisoes da Oficina.
+"""Leitura das saidas dos comandos (lspci, dkms, ubuntu-drivers, apt...) e as decisoes da Manutenção.
 
     python tests/test_parsers.py
 """

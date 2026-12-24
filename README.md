@@ -1,9 +1,9 @@
-# Oficina
+# Manutenção
 
 Manutenção do Linux para **Zorin OS e Ubuntu**: driver de vídeo, atualizações,
 limpeza e o que abre sozinho na sessão, numa tela só.
 
-A Oficina **só lê** o sistema. Tudo que muda alguma coisa vira um script que aparece antes, por inteiro,
+A Manutenção **só lê** o sistema. Tudo que muda alguma coisa vira um script que aparece antes, por inteiro,
 e roda num terminal, onde você vê o que acontece e digita a senha quando for preciso.
 
 ## Abas
@@ -18,11 +18,11 @@ e roda num terminal, onde você vê o que acontece e digita a senha quando for p
 
 ## Driver da NVIDIA
 
-- **Instalado pelo .run, com DKMS:** o módulo é recompilado sozinho quando o kernel atualiza. A Oficina
+- **Instalado pelo .run, com DKMS:** o módulo é recompilado sozinho quando o kernel atualiza. A Manutenção
   confere se ele está compilado para **todos** os kernels instalados. Se faltar um, oferece **Recompilar para todos
   os kernels** (instala os headers do kernel e roda o `dkms install`).
 - **Trocar pelo pacote do Ubuntu:** remove o driver do .run e instala o recomendado pelo `ubuntu-drivers`, que
-  passa a atualizar junto com o sistema. Se o pacote for **mais antigo** que o seu driver atual, a Oficina avisa
+  passa a atualizar junto com o sistema. Se o pacote for **mais antigo** que o seu driver atual, a Manutenção avisa
   num aviso: só vale a pena se o atual estiver dando problema.
 - Kernel antigo sem o driver é **atenção** (só afeta quem escolher esse kernel no menu do GRUB). Kernel **mais novo**
   sem o driver é **crítico**: seria o próximo a iniciar, e a tela poderia ficar sem vídeo da NVIDIA.

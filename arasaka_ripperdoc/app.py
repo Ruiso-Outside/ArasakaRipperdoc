@@ -1,5 +1,5 @@
 """
-Oficina: interface (PySide6 / Qt 6).
+Manutenção: interface (PySide6 / Qt 6).
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from .kit import (ERR, LINE, WARN, Indicator, Page, Panel, SidebarBrand, button,
                   stylesheet, toast_style)
 
 EXTRA_QSS = qss("""
-QPlainTextEdit#script { background: #0c2630; color: #c0d3ce; font-family: monospace; }
+QPlainTextEdit#script { background: #07070f; color: #a9aabd; font-family: monospace; }
 """)
 STATE_COLOR = {"ok": LINE, "aviso": fade(WARN, .5), "erro": fade(ERR, .6)}
 STATE_TXT = {"ok": "Tudo bem", "aviso": "Atenção", "erro": "Crítico"}
@@ -47,7 +47,7 @@ class Task(QObject):
 
 
 def card(title: str, state: str, text: str, actions: list[QPushButton] = ()) -> Panel:
-    c = Panel(radius=14)
+    c = Panel(radius=8)
     c.set_border(STATE_COLOR.get(state, LINE))
     lay = QVBoxLayout(c)
     lay.setContentsMargins(18, 14, 18, 14)
@@ -258,7 +258,7 @@ class CleanPage(BasePage):
             self.body.addWidget(card("Limpo", "ok", "Nada importante para limpar."))
             return
         for it in items:
-            c = Panel(radius=14)
+            c = Panel(radius=8)
             lay = QHBoxLayout(c)
             lay.setContentsMargins(16, 10, 16, 10)
             cb = QCheckBox()
